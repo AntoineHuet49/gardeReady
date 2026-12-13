@@ -196,13 +196,13 @@ const AdminVehicules = ({ vehicules, isLoading, error }: AdminVehiculesProps) =>
                                                 <Button
                                                     text="✎"
                                                     onClick={() => openModal(section.id, section.name, element)}
-                                                    className="btn-xs opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200"
+                                                    className="btn-xs opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200"
                                                     title="Modifier cet équipement"
                                                 />
                                                 <Button
                                                     text={deleteElementMutation.isPending ? "..." : "✕"}
                                                     onClick={() => handleDeleteElement(element.id, element.name)}
-                                                    className="btn-xs opacity-0 group-hover:opacity-100 focus-visible:opacity-100 bg-red-100 text-red-500 border-red-200 hover:bg-red-200 hover:text-red-700 transition-all duration-200"
+                                                    className="btn-xs opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 bg-red-100 text-red-500 border-red-200 hover:bg-red-200 hover:text-red-700 transition-all duration-200"
                                                     title="Supprimer cet équipement"
                                                     disabled={deleteElementMutation.isPending}
                                                 />
