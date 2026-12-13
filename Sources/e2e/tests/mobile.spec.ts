@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test';
 import { login, ADMIN, userState, openCollapse } from './helpers';
 
 test.describe('Mobile', () => {
-    test("un admin connecté sur mobile arrive sur les véhicules, pas sur l'admin", async ({ page }) => {
+    test("un admin connecté sur mobile arrive sur l'admin et voit le lien Admin", async ({ page }) => {
         await login(page, ADMIN);
-        await expect(page).toHaveURL('/vehicules');
-        await expect(page.getByRole('link', { name: 'Admin' })).toBeHidden();
+        await expect(page).toHaveURL('/admin');
+        await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
     });
 
     test.describe(() => {
@@ -13,7 +13,7 @@ test.describe('Mobile', () => {
 
         test("vérification d'un véhicule sur mobile", async ({ page }) => {
             await page.goto('/vehicules');
-            await page.locator('.card', { has: page.getByRole('heading', { name: 'VSAV' }) }).getByRole('button', { name: 'Vérifier' }).tap();
+            await page.getByRole('region', { name: 'VSAV', exact: true }).getByRole('button', { name: 'Vérifier' }).tap();
 
             for (const section of ['Sac prompt secours', 'Poche bleue', 'Poche rouge', 'Extérieur']) await openCollapse(page, section);
             for (const ok of await page.getByRole('radio', { name: 'OK' }).all()) await ok.tap();
