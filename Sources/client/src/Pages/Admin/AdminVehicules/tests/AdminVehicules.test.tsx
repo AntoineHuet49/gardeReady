@@ -117,4 +117,13 @@ describe('AdminVehicules — arbre des sections', () => {
     await waitFor(() => expect(calls).toEqual([{ url: '/api/vehicules/1', body: { name: 'VSAV 2' } }]))
     await waitFor(() => expect(getDetails.length).toBe(2))
   })
+
+  // Sur écran tactile il n'y a pas de survol : les boutons d'un équipement doivent rester visibles
+  it('affiche modifier/supprimer un équipement sans survol sur écran tactile', async () => {
+    setup()
+    await screen.findByRole('button', { name: 'Trousse' })
+    for (const title of ['Modifier cet équipement', 'Supprimer cet équipement']) {
+      for (const btn of screen.getAllByTitle(title)) expect(btn).toHaveClass('pointer-coarse:opacity-100')
+    }
+  })
 })
