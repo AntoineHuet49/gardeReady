@@ -22,6 +22,26 @@ type AdminVehiculesProps = {
     error: Error | null;
 };
 
+// Sur mobile, les actions d'une section sont repliées derrière « ⋯ Actions » ; toujours visibles dès md
+const SectionActions = ({ children }: { children: React.ReactNode }) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <button
+                type="button"
+                className="btn btn-xs md:hidden"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                ⋯ Actions
+            </button>
+            <div className={`${open ? "flex" : "hidden"} md:flex basis-full md:basis-auto gap-2 flex-wrap`}>
+                {children}
+            </div>
+        </>
+    );
+};
+
 const AdminVehicules = ({ vehicules, isLoading, error }: AdminVehiculesProps) => {
     const [modalOpen, setModalOpen] = useState(false);
     const [selectedSection, setSelectedSection] = useState<{ id: number; name: string; element?: Element } | null>(null);
@@ -113,12 +133,12 @@ const AdminVehicules = ({ vehicules, isLoading, error }: AdminVehiculesProps) =>
                 <Collapse title={section.name} level={level + 1}>
                     <div className="space-y-2">
                         {/* Header avec boutons d'actions */}
-                        <div className="flex justify-between items-start mb-3 gap-2">
+                        <div className="flex flex-wrap md:flex-nowrap justify-between items-start mb-3 gap-2">
                             <div className="text-sm text-gray-600">
                                 <div>{hasElements ? `${section.elements!.length} équipement(s)` : "Aucun équipement"}</div>
                                 <div>{hasSubSections ? `${section.subSections!.length} sous-section(s)` : "Aucune sous-section"}</div>
                             </div>
-                            <div className="flex gap-2 flex-wrap">
+                            <SectionActions>
                                 <Button
                                     text="↪ Déplacer"
                                     onClick={() => setMoveTarget({ section, vehiculeSections: vehicules.find((v) => v.id === vehiculeId)?.sections ?? [] })}
@@ -176,7 +196,7 @@ const AdminVehicules = ({ vehicules, isLoading, error }: AdminVehiculesProps) =>
                                     title="Supprimer cette section"
                                     disabled={deleteSectionMutation.isPending}
                                 />
-                            </div>
+                            </SectionActions>
                         </div>
 
                         {/* Éléments de cette section */}

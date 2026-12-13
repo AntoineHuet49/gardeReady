@@ -118,6 +118,21 @@ describe('AdminVehicules — arbre des sections', () => {
     await waitFor(() => expect(getDetails.length).toBe(2))
   })
 
+  // Sur mobile les actions d'une section sont repliées derrière « ⋯ Actions » (masquées en CSS sous md)
+  it('replie les actions d\'une section derrière « ⋯ Actions » sur mobile', async () => {
+    setup()
+    await screen.findByRole('button', { name: 'Coffre' })
+    const toggle = within(section('Coffre')).getAllByRole('button', { name: '⋯ Actions' })[0]
+    const actions = within(section('Coffre')).getAllByTitle('Supprimer cette section')[0].parentElement as HTMLElement
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(actions).toHaveClass('hidden', 'md:flex')
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(actions).toHaveClass('flex')
+    expect(actions).not.toHaveClass('hidden')
+  })
+
   // Sur écran tactile il n'y a pas de survol : les boutons d'un équipement doivent rester visibles
   it('affiche modifier/supprimer un équipement sans survol sur écran tactile', async () => {
     setup()
