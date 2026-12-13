@@ -54,4 +54,32 @@ describe('suivi kilométrique', () => {
         const count = await VehiculeKilometrages.count();
         expect(count).toBe(0);
     });
+
+    it('400 : un kilométrage inférieur au dernier relevé est refusé (égal accepté)', async () => {
+        await post(user, { kilometrage: 12000 }).expect(201);
+        const res = await post(user, { kilometrage: 11999 }).expect(400);
+        expect(res.body.message).toMatch(/dernier relevé/);
+        await post(user, { kilometrage: 12000 }).expect(201);
+    });
+
+    it('un admin corrige puis supprime un relevé', async () => {
+        const { body } = await post(user, { kilometrage: 120000, motif: 'faute' }).expect(201);
+
+        await request(app).put(`/api/kilometrages/${body.id}`).set('Cookie', admin).send({ kilometrage: 12000, motif: 'Manœuvre' }).expect(204);
+        expect(await VehiculeKilometrages.findByPk(body.id)).toMatchObject({ kilometrage: 12000, motif: 'Manœuvre' });
+        // Après correction, le dernier relevé retombe à 12000
+        await post(user, { kilometrage: 12500 }).expect(201);
+
+        await request(app).delete(`/api/kilometrages/${body.id}`).set('Cookie', admin).expect(204);
+        expect(await VehiculeKilometrages.findByPk(body.id)).toBeNull();
+    });
+
+    it('modifier / supprimer : 403 pour un agent, 404 si inconnu, 400 si invalide', async () => {
+        const { body } = await post(user, { kilometrage: 10 }).expect(201);
+        await request(app).put(`/api/kilometrages/${body.id}`).set('Cookie', user).send({ kilometrage: 20 }).expect(403);
+        await request(app).delete(`/api/kilometrages/${body.id}`).set('Cookie', user).expect(403);
+        await request(app).put('/api/kilometrages/9999').set('Cookie', admin).send({ kilometrage: 20 }).expect(404);
+        await request(app).delete('/api/kilometrages/9999').set('Cookie', admin).expect(404);
+        await request(app).put(`/api/kilometrages/${body.id}`).set('Cookie', admin).send({ kilometrage: -5 }).expect(400);
+    });
 });

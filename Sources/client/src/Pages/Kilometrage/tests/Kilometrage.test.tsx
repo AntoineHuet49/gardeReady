@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../../../test/api'
@@ -33,5 +33,37 @@ describe('Kilometrage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Véhicule'), '1')
     expect(await screen.findByText('Bob Agent')).toBeInTheDocument()
     expect(screen.getByText('Manœuvre')).toBeInTheDocument()
+  })
+  it('un admin corrige un relevé depuis l’historique', async () => {
+    mockApi('get', '/vehicules', vehicules)
+    mockApi('get', '/vehicules/:id/kilometrages', history)
+    const calls = mockApi('put', '/kilometrages/:id', {}, 204)
+    renderWithProviders(<Kilometrage />, { user: makeUser('admin') })
+
+    await screen.findByRole('option', { name: 'FPT' })
+    await userEvent.selectOptions(screen.getByLabelText('Véhicule'), '1')
+    await userEvent.click(await screen.findByTitle('Modifier ce relevé'))
+    const km = screen.getByLabelText('Kilométrage corrigé')
+    await userEvent.clear(km)
+    await userEvent.type(km, '12004')
+    await userEvent.click(screen.getByTitle('Enregistrer la correction'))
+
+    await waitFor(() => expect(calls).toEqual([{ url: '/api/kilometrages/5', body: { kilometrage: 12004, motif: 'Manœuvre' } }]))
+  })
+
+  it('un admin supprime un relevé après confirmation', async () => {
+    mockApi('get', '/vehicules', vehicules)
+    mockApi('get', '/vehicules/:id/kilometrages', history)
+    const calls = mockApi('delete', '/kilometrages/:id', {}, 204)
+    renderWithProviders(<Kilometrage />, { user: makeUser('admin') })
+
+    await screen.findByRole('option', { name: 'FPT' })
+    await userEvent.selectOptions(screen.getByLabelText('Véhicule'), '1')
+    await userEvent.click(await screen.findByTitle('Supprimer ce relevé'))
+    expect(calls).toHaveLength(0)
+    const dialog = screen.getAllByRole('dialog', { hidden: true }).find((d) => d.getAttribute('aria-labelledby') === 'confirm-modal-title') as HTMLElement
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer', hidden: true }))
+
+    await waitFor(() => expect(calls).toEqual([{ url: '/api/kilometrages/5', body: undefined }]))
   })
 })

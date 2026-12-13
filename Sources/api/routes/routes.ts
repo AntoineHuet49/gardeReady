@@ -43,6 +43,8 @@ router.post('/vehicules/verifications/:id', verifyToken, VehiculesController.val
 // Suivi kilométrique : tout agent saisit un relevé, l'historique est réservé aux admins
 router.post('/vehicules/:id/kilometrages', verifyToken, VehiculeKilometragesController.add);
 router.get('/vehicules/:id/kilometrages', verifyToken, requireAdmin, VehiculeKilometragesController.getHistory);
+router.put('/kilometrages/:id', verifyToken, requireAdmin, VehiculeKilometragesController.update);
+router.delete('/kilometrages/:id', verifyToken, requireAdmin, VehiculeKilometragesController.remove);
 
 // Elements (protégées - admin requis)
 router.post('/elements', verifyToken, requireAdmin, ElementsController.createElement);

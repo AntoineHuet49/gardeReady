@@ -4,13 +4,14 @@ import { VehiculeKilometragesRepository } from '~~/Repositories/VehiculeKilometr
 import { VehiculeKilometragesService } from '~~/Services/VehiculeKilometragesService';
 
 vi.mock('~~/Repositories/VehiculeKilometragesRepository', () => ({
-    VehiculeKilometragesRepository: { GetByVehicule: vi.fn(), VehiculeExists: vi.fn(), Create: vi.fn() },
+    VehiculeKilometragesRepository: { GetByVehicule: vi.fn(), VehiculeExists: vi.fn(), Create: vi.fn(), GetMax: vi.fn(), Update: vi.fn(), Delete: vi.fn() },
 }));
 const repo = vi.mocked(VehiculeKilometragesRepository);
 
 beforeEach(() => {
     vi.clearAllMocks();
     repo.VehiculeExists.mockResolvedValue(true);
+    repo.GetMax.mockResolvedValue(null);
 });
 
 describe('VehiculeKilometragesService', () => {
@@ -28,5 +29,31 @@ describe('VehiculeKilometragesService', () => {
         expect(result.errors).toBe(HttpCode.NotFound);
         expect(repo.Create).not.toHaveBeenCalled();
         expect((await VehiculeKilometragesService.getHistory(1)).errors).toBe(HttpCode.NotFound);
+    });
+
+    it('add : refuse un kilométrage inférieur au dernier relevé, accepte égal ou supérieur', async () => {
+        repo.GetMax.mockResolvedValue(12000);
+        const refused = await VehiculeKilometragesService.add(1, 2, 11999);
+        expect(refused.success).toBe(false);
+        expect(refused.errors).toBe(HttpCode.BadRequest);
+        expect(refused.message).toContain('12');
+        expect(repo.Create).not.toHaveBeenCalled();
+
+        expect((await VehiculeKilometragesService.add(1, 2, 12000)).success).toBe(true);
+        expect((await VehiculeKilometragesService.add(1, 2, 12050)).success).toBe(true);
+    });
+
+    it('update / remove : 404 si le relevé n’existe pas', async () => {
+        repo.Update.mockResolvedValue(false);
+        repo.Delete.mockResolvedValue(false);
+        expect((await VehiculeKilometragesService.update(9, 100)).errors).toBe(HttpCode.NotFound);
+        expect((await VehiculeKilometragesService.remove(9)).errors).toBe(HttpCode.NotFound);
+    });
+
+    it('update : corrige sans contrôle de cohérence et nettoie le motif', async () => {
+        repo.Update.mockResolvedValue(true);
+        expect((await VehiculeKilometragesService.update(9, 5, '  ')).success).toBe(true);
+        expect(repo.Update).toHaveBeenCalledWith(9, { kilometrage: 5, motif: null });
+        expect(repo.GetMax).not.toHaveBeenCalled();
     });
 });
