@@ -30,7 +30,7 @@ function AppLayout({ title, children }: AppLayoutProps) {
                 <FeedbackModal />
                 <Button text="Déconnexion" onClick={handleLogout} className="btn-error" />
             </header>
-            <nav className="flex gap-1 w-full justify-center border-b border-base-300 py-1" aria-label="Navigation principale">
+            <nav className="flex flex-wrap gap-1 w-full justify-center border-b border-base-300 py-1" aria-label="Navigation principale">
                 <NavLink to={routePath.vehicules} end className={({ isActive }) => `btn btn-ghost btn-sm ${isActive ? "btn-active" : ""}`}>
                     Véhicules
                 </NavLink>
