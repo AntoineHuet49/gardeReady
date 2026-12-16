@@ -2,10 +2,16 @@ import { test, expect } from '@playwright/test';
 import { login, ADMIN, userState, openCollapse } from './helpers';
 
 test.describe('Mobile', () => {
-    test("un admin connecté sur mobile arrive sur l'admin et voit le lien Admin", async ({ page }) => {
+    test("un admin connecté sur mobile arrive sur l'admin et navigue par le menu repliable", async ({ page }) => {
         await login(page, ADMIN);
         await expect(page).toHaveURL('/admin');
+        // Liens repliés derrière « ☰ Menu » sur mobile
+        await expect(page.getByRole('link', { name: 'Planning' })).toBeHidden();
+        await page.getByRole('button', { name: '☰ Menu' }).tap();
         await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
+        await page.getByRole('link', { name: 'Planning' }).tap();
+        await expect(page).toHaveURL('/planning');
+        await expect(page.getByRole('link', { name: 'Planning' })).toBeHidden();
     });
 
     test.describe(() => {
