@@ -1,11 +1,13 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Route, Routes } from 'react-router'
+import { Link, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { notify } from '../../../App/utils/notify'
 import { mockApi } from '../../../test/api'
 import { renderWithProviders } from '../../../test/render'
 import { Vehicule } from '../../../Types/Vehicule'
+import { server } from '../../../test/server'
+import { http, HttpResponse, delay } from 'msw'
 import { Verifications } from '..'
 
 vi.mock('../../../App/utils/notify', () => ({ notify: vi.fn() }))
@@ -46,9 +48,9 @@ describe('Verifications', () => {
   it("affiche les sections non vides, tous les équipements et une progression à 0", async () => {
     setup()
     expect(await screen.findByRole('heading', { name: 'FPT' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Cabine' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Sac' })).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Coffre vide' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cabine' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sac' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Coffre vide' })).not.toBeInTheDocument()
     expect(radios('OK')).toHaveLength(3)
     expect(screen.getByText('0/3 éléments vérifiés')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Valider' })).toBeDisabled()
@@ -101,6 +103,17 @@ describe('Verifications', () => {
     expect(notify).toHaveBeenCalledWith('Verifications envoyées', 'success')
   })
 
+  it("affiche un avertissement mais revient à la liste quand l'e-mail n'a pas pu partir", async () => {
+    setup()
+    mockApi('post', '/vehicules/verifications/:id', { warning: 'mail' })
+    await screen.findByText('0/3 éléments vérifiés')
+    for (const radio of radios('OK')) await userEvent.click(radio)
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }))
+
+    expect(await screen.findByText('Liste des véhicules')).toBeInTheDocument()
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining('Mes vérifications'), 'warning')
+  })
+
   it("indique qu'aucun élément n'est à vérifier pour un véhicule sans équipement", async () => {
     setup({ id: 2, name: 'vl', sections: [] })
     expect(await screen.findByText('Aucun élément de vérification disponible pour ce véhicule.')).toBeInTheDocument()
@@ -112,10 +125,7 @@ describe('Verifications', () => {
     expect(await screen.findByText("Aucun vehicule n'a été trouvé")).toBeInTheDocument()
   })
 
-  // BUG: en cas d'échec de l'API, mutateAsync rejette au lieu de renvoyer la réponse : la branche
-  // « Une erreur est survenue » n'est jamais atteinte, l'utilisateur n'a aucun retour (rejet non géré).
-  // it.skip et non it.fails : le rejet non géré ferait échouer toute la suite Vitest.
-  it.skip("prévient l'utilisateur si l'envoi échoue", async () => {
+  it("prévient l'utilisateur si l'envoi échoue", async () => {
     setup()
     mockApi('post', '/vehicules/verifications/:id', { error: 'Erreur serveur' }, 500)
     await screen.findByText('0/3 éléments vérifiés')
@@ -123,5 +133,29 @@ describe('Verifications', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }))
 
     await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.any(String), 'error'))
+  })
+
+  it("n'affiche pas le véhicule précédent en passant à un autre véhicule", async () => {
+    server.use(
+      http.get('*/api/vehicules/:id', async ({ params }) => {
+        if (params.id === '2') await delay(200)
+        return HttpResponse.json({ id: Number(params.id), name: params.id === '1' ? 'fpt' : 'vsav', sections: [] })
+      }),
+    )
+    renderWithProviders(
+      <>
+        <Link to="/vehicules/2">suivant</Link>
+        <Routes>
+          <Route path="/vehicules/:id" element={<Verifications />} />
+        </Routes>
+      </>,
+      { route: '/vehicules/1' },
+    )
+    expect(await screen.findByRole('heading', { name: 'FPT' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('link', { name: 'suivant' }))
+
+    expect(screen.queryByRole('heading', { name: 'FPT' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'VSAV' })).toBeInTheDocument()
   })
 })

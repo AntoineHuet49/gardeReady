@@ -6,6 +6,7 @@ import { UsersController } from '~~/Controllers/UsersController';
 import VehiculesController from '~~/Controllers/VehiculesController';
 import ElementsController from '~~/Controllers/ElementsController';
 import SectionsController from '~~/Controllers/SectionsController';
+import { VehiculeKilometragesController } from '~~/Controllers/VehiculeKilometragesController';
 import { FeedbackController } from '~~/Controllers/FeedbackController';
 import { verifyToken, requireAdmin } from '~~/Middlewares/AuthMiddleware';
 import { requireAuthProvider } from '~~/Utils/AuthProvider';
@@ -31,11 +32,19 @@ router.get("/auth/microsoft/callback", requireAuthProvider("microsoft"), AuthCon
 
 // Vehicules (protégées - authentification requise)
 router.get('/vehicules', verifyToken, VehiculesController.getAllVehicules);
+router.get('/vehicules/verifications', verifyToken, VehiculesController.getVerifications); // avant /:id
+router.get('/vehicules/verifications/mine', verifyToken, VehiculesController.getMyVerifications);
+router.get('/vehicules/verifications/:id/pdf', verifyToken, VehiculesController.downloadVerificationPdf);
 router.get('/vehicules/:id', verifyToken, VehiculesController.getOneVehiculeWithElements);
 router.post('/vehicules', verifyToken, requireAdmin, VehiculesController.addVehicule);
 router.put('/vehicules/:id', verifyToken, requireAdmin, VehiculesController.updateVehicule);
 router.delete('/vehicules/:id', verifyToken, requireAdmin, VehiculesController.deleteVehicule);
 router.post('/vehicules/verifications/:id', verifyToken, VehiculesController.validateVehicule);
+// Suivi kilométrique : tout agent saisit un relevé, l'historique est réservé aux admins
+router.post('/vehicules/:id/kilometrages', verifyToken, VehiculeKilometragesController.add);
+router.get('/vehicules/:id/kilometrages', verifyToken, requireAdmin, VehiculeKilometragesController.getHistory);
+router.put('/kilometrages/:id', verifyToken, requireAdmin, VehiculeKilometragesController.update);
+router.delete('/kilometrages/:id', verifyToken, requireAdmin, VehiculeKilometragesController.remove);
 
 // Elements (protégées - admin requis)
 router.post('/elements', verifyToken, requireAdmin, ElementsController.createElement);

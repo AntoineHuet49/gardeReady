@@ -5,7 +5,7 @@ test.use({ storageState: userState });
 
 test("vérification complète d'un véhicule et envoi du rapport PDF", async ({ page }) => {
     await page.goto('/vehicules');
-    await page.locator('.card', { has: page.getByRole('heading', { name: 'Camion de pompier' }) }).getByRole('button', { name: 'Vérifier' }).click();
+    await page.getByRole('region', { name: 'Camion de pompier', exact: true }).getByRole('button', { name: 'Vérifier' }).click();
     await expect(page.getByRole('heading', { name: 'CAMION DE POMPIER' })).toBeVisible();
 
     for (const section of ['Compartiment principal', 'Tiroir gauche', 'Tiroir droit']) await openCollapse(page, section);
@@ -23,6 +23,11 @@ test("vérification complète d'un véhicule et envoi du rapport PDF", async ({ 
     await valider.click();
     await expect(page.getByText('Verifications envoyées')).toBeVisible();
     await expect(page).toHaveURL('/vehicules');
+
+    // La vérification est conservée et consultable (avec téléchargement du PDF) dans « Mes vérifications »
+    await page.goto('/mes-verifications');
+    await expect(page.getByText('Camion de pompier').first()).toBeVisible();
+    await expect(page.getByText('e-mail non envoyé')).toHaveCount(0);
 
     // Le rapport PDF part par e-mail au responsable de la garde de l'agent (Garde 1 : admin)
     const mails = await sentMails();
