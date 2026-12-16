@@ -7,6 +7,7 @@ export const apiUrl = {
     setPassword: "/auth/set-password",
     microsoftLogin: "/auth/microsoft/login",
     vehicule: "/vehicules",
+    kilometrages: "/kilometrages",
     verification: "/vehicules/verifications",
     users: "/users",
     gardes: "/gardes",
